@@ -52,7 +52,20 @@ Nginx itself was alive and listening; the failure was behind the reverse proxy. 
 
 ## 3. Diagnostic sequence (symptom → probable layer → evidence)
 
-The troubleshooting approach was to walk from the outside in: public HTTP → reverse proxy config/logs → upstream socket → process/service state → host firewall.
+The troubleshooting approach walks from the outside in: public HTTP → reverse proxy config/logs → upstream socket → process/service state → host firewall.
+
+```mermaid
+%% Outside-in 502 Bad Gateway triage decision tree
+flowchart TD
+    S["Symptom: GET http://localhost/health -> 502 Bad Gateway"] --> U{"curl http://127.0.0.1:8000/health"}
+    U -->|"200 OK"| N["Inspect Nginx proxy_pass & nginx -t"]
+    U -->|"Exit 7 (ECONNREFUSED)"| SS["Check listeners: ss -tulpn | grep 8000"]
+    SS -->|"No :8000 listener"| SVC["systemctl status webapp.service & journalctl"]
+    SVC -->|"Clean stop (status=0/SUCCESS)"| START["systemctl start webapp.service"]
+    SVC -->|"Crash / non-zero exit"| LOG["Inspect /var/log/webapp/error.log"]
+    START --> POLL["Poll /health until HTTP 200 (avoid Type=simple race)"]
+    POLL --> OK["Recovered: 200 OK on :8000 and :80"]
+```
 
 | Step | Diagnostic command | Actual observation | Conclusion |
 |---|---|---|---|
@@ -129,7 +142,7 @@ Outcome: direct upstream health **200**, public health through Nginx **200**, li
 | Reverse proxy | Nginx error log records upstream refused connections | Add log-based alert on `connect() failed ... upstream`; serve a maintenance page if desired |
 | Firewall | UFW default-deny inbound; only 22/80/443 allowed | Not the cause here; keep rule set minimal |
 | Operator runbook | This symptom → diagnostic sequence → recovery checklist | Use `systemctl start` + readiness polling instead of assuming `is-active` means HTTP is ready |
-| Load/scale | Single Gunicorn worker (1 worker, 2 threads) for deterministic uptime reporting | If scaling workers, move uptime metric to a shared source; consider multiple workers behind Nginx and upstream health checks |
+| Load/scale | Single Gunicorn worker (1 worker, 2 threads) for deterministic uptime reporting | Multi-worker scaling requires a shared uptime store and Nginx upstream health checks |
 
 ## 6. Timeline (UTC)
 

@@ -27,6 +27,20 @@
 | **Network exposure** | Gunicorn loopback-only `127.0.0.1:8000`; only Nginx public on `:80` | [phase3-network.txt](evidence/phase3-network.txt) |
 | **Deployed snapshot** | Services active, endpoints 200, permissions and hardening rechecked | [phase5-release-verification.txt](evidence/phase5-release-verification.txt) |
 
+### Trust Boundaries & Isolation
+
+```mermaid
+%% Network trust boundaries and least-privilege process isolation
+flowchart LR
+    EXT["Windows Host / Local Client"] -->|"TCP :22, :80 (WSL2 relay)"| UFW{"UFW Firewall<br/>Default Deny Inbound"}
+    UFW -->|"22/tcp ALLOW"| SSH["ssh.socket -> sshd<br/>Ed25519 key-only, no root"]
+    UFW -->|"80/tcp ALLOW"| NGX["Nginx :80<br/>Security headers + proxy"]
+    UFW -.->|"443/tcp ALLOW"| TLS["Reserved for future TLS"]
+    NGX -->|"127.0.0.1:8000 loopback"| GUN["webapp.service (appuser)<br/>ProtectSystem=strict"]
+    GUN -->|"read-only 0640"| ENV["/opt/webapp/.env"]
+    GUN -->|"write 0750"| LOG["/var/log/webapp/"]
+```
+
 ## 1. Service isolation and least privilege
 
 | Control | Implementation | Verification |
@@ -175,14 +189,14 @@ Gunicorn binding to `127.0.0.1` is deliberate: only Nginx on public port 80 can 
 ## 5. Residual risks and next steps
 
 > [!IMPORTANT]
-> The current deployment is a **local WSL2 environment**, not an Internet-facing production server. The items below are the main gaps to close before exposing it publicly.
+> The current deployment is a **local WSL2 environment**, not an Internet-facing production server. The items below describe the boundary differences between this baseline and a public production host.
 
-- **HTTP only:** port 80 is plaintext HTTP; port 443 is allowed by policy but no TLS certificate is configured. A production deployment should terminate TLS at Nginx (e.g., Let's Encrypt) and redirect 80 → 443.
-- **WSL lifecycle:** WSL2 can stop the distro when idle; services then stop until WSL restarts. Keep the Ubuntu terminal open or adjust WSL idle behaviour when demonstrating the app.
-- **SSH key custody:** the current key is local to WSL and is intended for localhost verification. Use a passphrase-protected key for real hosts.
-- **Log rotation:** logs are in `/var/log/webapp` and `/var/log/nginx`; add `logrotate` policy for long-running production use.
-- **Alert delivery:** cron + `health_check.sh` records warnings/critical results with exit codes, but there is no pager/email/Slack integration yet.
-- **Hardening depth:** consider `fail2ban`, unattended-upgrades, and `systemd-analyze security` review for an Internet-facing VM.
+- **HTTP only:** port 80 serves plaintext HTTP without TLS termination. Port 443 is permitted in UFW for future HTTPS termination at Nginx with an HTTP-to-HTTPS redirect.
+- **WSL lifecycle:** WSL2 stops the distro after idle timeouts, which stops all systemd services until WSL restarts. Keep an Ubuntu terminal open during demonstrations.
+- **SSH key custody:** the current key is local to WSL and scoped to localhost verification. Production hosts require passphrase-protected keys and provider security-group rules on port 22.
+- **Log rotation:** logs are written to `/var/log/webapp` and `/var/log/nginx` without a `logrotate` policy in this baseline.
+- **Alert delivery:** cron and `health_check.sh` record `WARN`/`CRIT` results with exit codes `1`/`2`, without external pager, email, or Slack integration.
+- **Host hardening extras:** `fail2ban`, `unattended-upgrades`, and `systemd-analyze security` audits are not configured in this local baseline.
 
 ---
 

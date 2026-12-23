@@ -34,6 +34,24 @@
 | `docs/monitoring-runbook` → merged to `main` via PR #4 | `78293e9` `docs(monitor): expand monitoring cron schedule and runbook notes` | Rewrote the cron bullet as "Cron and runbook" with general runbook text and a link to `docs/evidence/` |
 | `feature/health-monitor` | `ce3ab38` `docs(monitor): document health check thresholds, cron and test evidence` | Rewrote the same cron bullet with implementation details and a link to `docs/evidence/phase4-health-tests.txt` |
 
+```mermaid
+%% Branch divergence and conflict resolution between PR #4 and PR #5
+gitGraph
+    commit id: "b915e30 (PR #3)"
+    branch docs/monitoring-runbook
+    commit id: "78293e9 (README cron)"
+    checkout main
+    branch feature/health-monitor
+    commit id: "f71578a (health_check.sh)"
+    commit id: "ce3ab38 (README cron)"
+    checkout main
+    merge docs/monitoring-runbook id: "8b3cf53 (PR #4)"
+    checkout feature/health-monitor
+    merge main id: "dce6d2e (conflict resolved)"
+    checkout main
+    merge feature/health-monitor id: "ba34f3f (PR #5)"
+```
+
 Both branches had diverged from the same parent (`b915e30`). Git cannot auto-merge two different replacements of the same line, so it stops with a content conflict and leaves conflict markers in the working tree. The feature branch also carried the actual `scripts/health_check.sh`, its test evidence, and its monitoring commits while `main` carried the runbook wording.
 
 ## 2. Reproduction and conflict markers

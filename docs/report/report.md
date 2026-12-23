@@ -27,23 +27,26 @@ All work is tracked on GitHub: atomic commits on feature branches merged through
 
 ## 2. Architecture
 
-```text
-Windows 11 browser / curl.exe
-        │  http://localhost  (WSL2 localhost forwarding to the distro)
-        ▼
-┌──────────────────────── WSL2 Ubuntu 24.04.5 (systemd PID 1) ─────────────────────────┐
-│ UFW: deny incoming by default; allow outgoing; inbound allow 22/tcp, 80/tcp, 443/tcp  │
-│                                                                                      │
-│  Nginx :80  ── reverse proxy ──►  http://127.0.0.1:8000                              │
-│  (TLS not configured; 443 reserved)     │                                            │
-│                                         ▼                                            │
-│  webapp.service → Gunicorn (appuser, 1 worker / 2 threads) → Flask (/, /health)      │
-│       │ logs: /var/log/webapp/access.log, /var/log/webapp/error.log                  │
-│       └─ cron */5 min (appuser) → /opt/webapp/scripts/health_check.sh                │
-│                └─ log: /var/log/webapp/health_check.log; exit 0 OK / 1 WARN / 2 CRIT │
-│  /opt/webapp/.env  (root:appuser 0640; EnvironmentFile=)                             │
-│  ssh.socket :22 → sshd (key-only, PasswordAuthentication no, PermitRootLogin no)      │
-└──────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+%% System architecture on WSL2 Ubuntu 24.04.5
+flowchart TB
+    subgraph WIN["Windows 11"]
+        B["Edge browser / curl.exe"]
+    end
+    subgraph WSL["WSL2 Ubuntu 24.04.5 · systemd PID 1 · UFW inbound allow 22/80/443"]
+        N["Nginx :80<br/>reverse proxy + security headers"]
+        G["Gunicorn 127.0.0.1:8000<br/>appuser · 1 worker / 2 threads"]
+        F["Flask app<br/>GET / and GET /health"]
+        C["cron every 5 min<br/>as appuser"] --> H["/opt/webapp/scripts/health_check.sh"]
+        H -->|"GET http://localhost/health"| N
+        H --> L["/var/log/webapp/health_check.log"]
+        S["ssh.socket :22<br/>sshd · key-only"]
+        E["/opt/webapp/.env<br/>root:appuser 0640"]
+    end
+    B -->|"http://localhost via WSL2 forwarding"| N
+    N -->|"proxy_pass http://127.0.0.1:8000"| G
+    G --> F
+    E -.->|"EnvironmentFile"| G
 ```
 
 | Component | Responsibility | Evidence |
@@ -116,7 +119,28 @@ Referrer-Policy: no-referrer
 
 ## 4. HTTP Request Lifecycle Mapped to Network Layers
 
-When a user opens `http://localhost/health` in Edge on Windows, the request crosses the Windows host, WSL2's virtual network and localhost relay, the UFW host firewall, Nginx, and a second loopback TCP connection to Gunicorn/Flask. Mapping that path to network layers:
+When a user opens `http://localhost/health` in Edge on Windows, the request crosses the Windows host, WSL2's virtual network and localhost relay, the UFW host firewall, Nginx, and a second loopback TCP connection to Gunicorn/Flask.
+
+```mermaid
+%% HTTP request lifecycle across network and proxy layers
+sequenceDiagram
+    autonumber
+    participant Win as Windows Edge / curl.exe
+    participant WSL as WSL2 Relay & UFW
+    participant Nginx as Nginx (:80)
+    participant Gun as Gunicorn (127.0.0.1:8000)
+    participant App as Flask (/health)
+
+    Win->>WSL: DNS localhost -> WSL2 relay (TCP :80)
+    WSL->>Nginx: UFW allows 80/tcp inbound
+    Nginx->>Gun: Loopback TCP proxy_pass + X-Forwarded-*
+    Gun->>App: WSGI request
+    App-->>Gun: 200 OK JSON (status, uptime_seconds)
+    Gun-->>Nginx: HTTP/1.1 200 OK
+    Nginx-->>Win: 200 OK + security headers
+```
+
+Mapping that path to network layers:
 
 | Layer (TCP/IP / OSI) | What happens on this request | Evidence / configuration |
 |---|---|---|
@@ -251,6 +275,6 @@ git push origin v1.1
 - **Firewall scope:** UFW runs inside the WSL virtual network; it does not replace Windows Defender Firewall. SSH/WSL ports are not LAN-exposed by default here.
 - **No TLS yet:** port 80 is plaintext; 443 is only allowed for future configuration.
 - **Single-worker app:** one Gunicorn worker with two threads keeps uptime reporting deterministic; scaling workers would require a shared uptime source.
-- **Monitoring delivery:** cron + log + exit codes exist, but alerting/log rotation should be added for production.
+- **Monitoring delivery:** cron, structured logs, and exit codes are active, while external alert delivery and log rotation are not configured in this local baseline.
 
 Overall, the project meets the end-term goals: the app is deployed with separation between public proxy and loopback app server, managed by systemd, reachable from the Windows browser, hardened at SSH and firewall layers, observable via a tested health script and cron, reproducible via an idempotent setup script, and delivered through a documented GitHub workflow with PRs, a resolved merge conflict and an annotated release tag.
