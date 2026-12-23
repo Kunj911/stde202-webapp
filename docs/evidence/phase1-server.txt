@@ -1,0 +1,39 @@
+== Operating system and systemd ==
+OS: Ubuntu 24.04.5 LTS
+Kernel: 6.6.114.1-microsoft-standard-WSL2
+Architecture: x86_64
+PID 1: systemd
+systemd state: running
+
+== Installed package versions ==
+cron 3.0pl1-184ubuntu2
+curl 8.5.0-2ubuntu10.17
+dnsutils 1:9.18.39-0ubuntu0.24.04.9
+git 1:2.43.0-1ubuntu7.5
+iproute2 6.1.0-1ubuntu6.4
+iptables 1.8.10-3ubuntu2
+iputils-ping 3:20240117-1ubuntu0.1
+nginx 1.24.0-2ubuntu7.23
+openssh-server 1:9.6p1-3ubuntu13.20
+procps 2:4.0.4-4ubuntu3.3
+python3 3.12.3-0ubuntu2.1
+python3-pip 24.0+dfsg-1ubuntu1.3
+python3-venv 3.12.3-0ubuntu2.1
+ufw 0.36.2-6
+
+== Dedicated service account ==
+appuser:x:999:989::/opt/webapp:/usr/sbin/nologin
+appuser:x:989:
+
+== Directory ownership and permissions ==
+drwxr-x--- root:appuser /opt/webapp
+drwxr-x--- root:appuser /opt/webapp/app
+drwxr-x--- root:appuser /opt/webapp/scripts
+-rw-r----- root:appuser /opt/webapp/.env
+drwxr-x--- root:appuser /opt/webapp/venv
+drwxr-x--- appuser:appuser /var/log/webapp
+
+== Least-privilege checks as appuser ==
+PASS appuser cannot write /opt/webapp or application code
+PASS appuser can write /var/log/webapp
+appuser shell: /usr/sbin/nologin

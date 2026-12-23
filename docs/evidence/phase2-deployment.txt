@@ -1,0 +1,97 @@
+== Direct Gunicorn upstream (not public) ==
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 23 Dec 2026 08:08:16 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 198
+
+{"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T08:08:14.455412+00:00","status":"ok","timestamp":"2026-12-23T08:08:16.258130+00:00","uptime_seconds":1,"version":"1.0.0"}
+
+== Public Nginx reverse proxy -> http://localhost/health ==
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 23 Dec 2026 08:08:16 GMT
+Content-Type: application/json
+Content-Length: 198
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T08:08:14.455412+00:00","status":"ok","timestamp":"2026-12-23T08:08:16.274560+00:00","uptime_seconds":1,"version":"1.0.0"}
+
+== Public root page ==
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>stde202-webapp</title>
+</head>
+<body>
+  <h1>stde202-webapp</h1>
+  <p>Status: <strong>running</strong> (production, v1.0.0)</p>
+  <p>Health endpoint: <a href="/health">/health</a></p>
+</body>
+</html>
+== Nginx configuration test ==
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+== Service state ==
+webapp.service active=active enabled=enabled
+nginx.service active=active enabled=enabled
+
+== Listening sockets ==
+tcp   LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=256,fd=7),("nginx",pid=255,fd=7),("nginx",pid=254,fd=7),("nginx",pid=253,fd=7),("nginx",pid=252,fd=7),("nginx",pid=251,fd=7),("nginx",pid=250,fd=7),("nginx",pid=249,fd=7),("nginx",pid=248,fd=7),("nginx",pid=247,fd=7),("nginx",pid=246,fd=7),("nginx",pid=245,fd=7),("nginx",pid=244,fd=7))
+tcp   LISTEN 0      4096          0.0.0.0:22         0.0.0.0:*    users:(("systemd",pid=1,fd=67))                                                                                                                                                                                                                                                                                   
+tcp   LISTEN 0      2048        127.0.0.1:8000       0.0.0.0:*    users:(("gunicorn",pid=307,fd=8),("gunicorn",pid=228,fd=8))                                                                                                                                                                                                                                                       
+tcp   LISTEN 0      511              [::]:80            [::]:*    users:(("nginx",pid=256,fd=8),("nginx",pid=255,fd=8),("nginx",pid=254,fd=8),("nginx",pid=253,fd=8),("nginx",pid=252,fd=8),("nginx",pid=251,fd=8),("nginx",pid=250,fd=8),("nginx",pid=249,fd=8),("nginx",pid=248,fd=8),("nginx",pid=247,fd=8),("nginx",pid=246,fd=8),("nginx",pid=245,fd=8),("nginx",pid=244,fd=8))
+tcp   LISTEN 0      4096             [::]:22            [::]:*    users:(("systemd",pid=1,fd=68))                                                                                                                                                                                                                                                                                   
+
+== Runtime environment file (values only) ==
+# Runtime configuration for the STDE202 web application.
+# Copy to /opt/webapp/.env on the server and adjust values there.
+# Real .env files are ignored by Git.
+APP_NAME=stde202-webapp
+APP_ENV=production
+APP_VERSION=1.0.0
+APP_HOST=127.0.0.1
+APP_PORT=8000
+
+== Application log tail ==
+127.0.0.1 - - [23/Dec/2026:13:37:53 +0530] "GET /health HTTP/1.1" 200 198 "-" "opencode/latest/2.6.6/cli"
+127.0.0.1 - - [23/Dec/2026:13:37:53 +0530] "GET /v1/models HTTP/1.1" 404 207 "-" "opencode/latest/2.6.6/cli"
+127.0.0.1 - - [23/Dec/2026:13:38:16 +0530] "GET /health HTTP/1.1" 200 198 "-" "curl/8.5.0"
+127.0.0.1 - - [23/Dec/2026:13:38:16 +0530] "GET /health HTTP/1.1" 200 198 "-" "curl/8.5.0"
+127.0.0.1 - - [23/Dec/2026:13:38:16 +0530] "GET / HTTP/1.1" 200 272 "-" "curl/8.5.0"
+
+== Nginx reverse proxy config (active) ==
+# STDE202 reverse proxy: public HTTP :80 -> Gunicorn on 127.0.0.1:8000
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name localhost _;
+
+    access_log /var/log/nginx/webapp_access.log;
+    error_log /var/log/nginx/webapp_error.log;
+
+    client_max_body_size 1m;
+    server_tokens off;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+}
