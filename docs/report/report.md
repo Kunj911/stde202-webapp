@@ -1,9 +1,19 @@
-# STDE202 DevOps 1 — End-Term Project Report
+<div align="center">
 
-**Student:** Kunj Mistry
-**Repository:** <https://github.com/Kunj911/stde202-webapp>
-**Release:** annotated tag `v1.0`
-**Date:** 23 December 2026
+<h1>STDE202 DevOps 1 — End-Term Project Report</h1>
+
+<p><strong>Student:</strong> Kunj Mistry &nbsp;·&nbsp; <strong>Date:</strong> 23 December 2026<br>
+<strong>Repository:</strong> <a href="https://github.com/Kunj911/stde202-webapp">github.com/Kunj911/stde202-webapp</a><br>
+<strong>Releases:</strong> annotated tags <code>v1.0</code> (delivery) &nbsp;·&nbsp; <code>v1.1</code> (docs polish)</p>
+
+<p>
+<a href="#"><img src="https://img.shields.io/badge/Ubuntu-24.04.5%20LTS-E95420?logo=ubuntu&amp;logoColor=white" alt="Ubuntu 24.04.5 LTS"></a>
+<a href="#"><img src="https://img.shields.io/badge/WSL2-systemd%20enabled-0078D4?logo=windows&amp;logoColor=white" alt="WSL2 systemd enabled"></a>
+<a href="#"><img src="https://img.shields.io/badge/report-6%20pages%20%C2%B7%20PDF-0b5cad" alt="Report 6 pages PDF"></a>
+<a href="https://github.com/Kunj911/stde202-webapp/tree/v1.1"><img src="https://img.shields.io/badge/release-v1.1-2ea44f" alt="Release v1.1"></a>
+</p>
+
+</div>
 
 ---
 
@@ -13,7 +23,7 @@ This project delivers a minimal Python Flask web application as a managed, secur
 
 Operations concerns are automated: `scripts/health_check.sh` checks disk, memory, CPU load and the public health endpoint, logs ISO-8601 UTC records and returns exit codes `0` (OK), `1` (WARN) or `2` (CRIT); cron runs it every five minutes as the unprivileged `appuser`; `scripts/setup.sh` reproduces the whole deployment idempotently. A deliberate outage drill (`systemctl stop webapp.service`) produced a real HTTP 502, was diagnosed from the outside in, fixed and documented, including a subtle systemd `Type=simple` readiness race.
 
-All work is tracked on GitHub: atomic commits on feature branches merged through seven pull requests, one deliberate and resolved README merge conflict, and an annotated `v1.0` tag. The service was verified from both WSL and the Windows 11 browser at `http://localhost/`.
+All work is tracked on GitHub: atomic commits on feature branches merged through eight pull requests, one deliberate and resolved README merge conflict, and annotated `v1.0` (delivery) and `v1.1` (docs polish) tags. The service was verified from both WSL and the Windows 11 browser at `http://localhost/`.
 
 ## 2. Architecture
 
@@ -221,13 +231,16 @@ The repository uses `main` as the protected integration line and short-lived fea
 | [#4](https://github.com/Kunj911/stde202-webapp/pull/4) | `docs/monitoring-runbook` | Monitoring cron/runbook notes (created the conflict with #5) | MERGED (`8b3cf53`) |
 | [#5](https://github.com/Kunj911/stde202-webapp/pull/5) | `feature/health-monitor` | Health check script, exit-code tests, merged `main` and resolved README conflict | MERGED (`ba34f3f`) |
 | [#6](https://github.com/Kunj911/stde202-webapp/pull/6) | `feature/setup-automation` | Idempotent `setup.sh`, idempotence and cron evidence | MERGED (`f4ba997`) |
-| [#7](https://github.com/Kunj911/stde202-webapp/pull/7) | `docs/final-report` | This report, Git conflict log and final README/verification evidence | MERGED |
+| [#7](https://github.com/Kunj911/stde202-webapp/pull/7) | `docs/final-report` | This report, Git conflict log and final README/verification evidence | MERGED (`ab460b4`) |
+| [#8](https://github.com/Kunj911/stde202-webapp/pull/8) | `docs/readme-polish` | Polished README/docs, badges, callouts and PDF report | MERGED (tag `v1.1`) |
 
-**Commit history characteristics:** baseline and Flask app scaffold on `main` (`f1b1ad0`, `3e52b66`); feature commits for systemd, Nginx, docs/evidence, security, incident documentation, monitoring, setup automation and final report; merge commits for every PR. The history is linear enough to audit but preserves branch context via `--graph`. The annotated release tag is:
+**Commit history characteristics:** baseline and Flask app scaffold on `main` (`f1b1ad0`, `3e52b66`); feature commits for systemd, Nginx, docs/evidence, security, incident documentation, monitoring, setup automation, final report and docs polish; merge commits for every PR. The history is linear enough to audit but preserves branch context via `--graph`. The annotated release tags are:
 
 ```bash
 git tag -a v1.0 -m "STDE202 DevOps 1 v1.0: secure, monitored webapp deployment"
 git push origin v1.0
+git tag -a v1.1 -m "STDE202 DevOps 1 v1.1: polished README and documentation"
+git push origin v1.1
 ```
 
 **Deliberate merge conflict:** `docs/monitoring-runbook` (merged as PR #4) and `feature/health-monitor` both rewrote the same README cron bullet. Merging `main` into the feature branch at `2026-12-23T08:36:22Z` produced a real content conflict in `README.md` (`UU README.md`, markers `<<<<<<< HEAD` / `=======` / `>>>>>>> main`). It was resolved by combining both improvements — the runbook wording plus the concrete exit-code test evidence link — and committed as `dce6d2e` (`merge: resolve README monitoring conflict keeping both docs`), then merged via PR #5. Markers, commands, rationale and verification are recorded in [git-conflict-log.md](../git-conflict-log.md) and [phase5-git-conflict.txt](../evidence/phase5-git-conflict.txt).
