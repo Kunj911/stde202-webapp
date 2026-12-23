@@ -1,12 +1,32 @@
+<div align="center">
+
 # Troubleshooting Write-Up: Deliberate Webapp Outage
 
-**Incident ID:** STDE202-DRILL-01
-**Date (UTC):** 2026-12-23T07:58:48Z (13:28:48 IST)
-**Scope:** Local WSL2 Ubuntu 24.04.5 deployment (`webapp.service` → Nginx → public `:80`)
-**Severity:** Simulated total application outage (public `/health` returned HTTP 502)
-**Fault injected:** `sudo systemctl stop webapp.service` while Nginx, UFW and SSH stayed running
+**Incident drill · HTTP 502 Bad Gateway · upstream Gunicorn stopped · recovered and verified**
 
-Raw transcript: [`docs/evidence/phase3-incident.txt`](evidence/phase3-incident.txt)
+[![Incident](https://img.shields.io/badge/incident-STDE202--DRILL--01-D22128?logo=github&logoColor=white)](#)
+[![Symptom](https://img.shields.io/badge/symptom-HTTP%20502%20Bad%20Gateway-orange)](#)
+[![Status](https://img.shields.io/badge/status-recovered%20%C2%B7%20verified-2ea44f)](#)
+[![Readiness](https://img.shields.io/badge/readiness-poll%20%2Fhealth-0b5cad?logo=linux&logoColor=white)](#)
+
+[README](../README.md) · [Security](security.md) · [Git Conflict Log](git-conflict-log.md) · [Report](report/report.md) · [Raw transcript](evidence/phase3-incident.txt)
+
+</div>
+
+---
+
+| Field | Value |
+|---|---|
+| **Incident ID** | `STDE202-DRILL-01` |
+| **Date (UTC)** | 2026-12-23T07:58:48Z (13:28:48 IST) |
+| **Scope** | Local WSL2 Ubuntu 24.04.5 deployment (`webapp.service` → Nginx → public `:80`) |
+| **Severity** | Simulated total application outage — public `/health` returned HTTP 502 |
+| **Fault injected** | `sudo systemctl stop webapp.service` while Nginx, UFW and SSH stayed running |
+| **Outcome** | Recovered in ~1–2 s; direct and public health returned HTTP 200; readiness race found and fixed in tooling |
+| **Raw transcript** | [`docs/evidence/phase3-incident.txt`](evidence/phase3-incident.txt) |
+
+> [!IMPORTANT]
+> **Symptom:** public `/health` returned **502 Bad Gateway** from Nginx. **Root cause:** `webapp.service` was cleanly stopped, so nothing listened on upstream `127.0.0.1:8000` (`ECONNREFUSED`). **Fix:** `systemctl start webapp.service` **plus polling `/health` for HTTP readiness** — `systemctl is-active` alone returned success before Gunicorn bound the port. **Prevention:** cron-based health checks with CRIT exit code, Nginx error-log triage and this runbook.
 
 ---
 
@@ -27,7 +47,8 @@ Nginx itself was alive and listening; the failure was behind the reverse proxy. 
 
 `webapp.service` (Gunicorn) was **inactive (dead)** after the deliberate stop, so nothing was listening on upstream `127.0.0.1:8000`. Nginx accepted the client connection on port 80, attempted to connect to its configured upstream, received TCP `ECONNREFUSED`, and correctly returned **502 Bad Gateway**.
 
-The shutdown was a clean systemd stop (`status=0/SUCCESS`, Gunicorn log: `Handling signal: quit` / `Shutting down: Master`), not an application crash. `Restart=on-failure` therefore did not restart the service; that is expected behaviour for an operator-initiated stop.
+> [!NOTE]
+> The shutdown was a clean systemd stop (`status=0/SUCCESS`, Gunicorn log: `Handling signal: quit` / `Shutting down: Master`), not an application crash. `Restart=on-failure` therefore did not restart the service; that is expected behaviour for an operator-initiated stop.
 
 ## 3. Diagnostic sequence (symptom → probable layer → evidence)
 
@@ -70,7 +91,8 @@ upstream: "http://127.0.0.1:8000/health", host: "localhost"
 sudo systemctl start webapp.service
 ```
 
-Because the unit is `Type=simple`, systemd reports `active (running)` as soon as the Gunicorn master process is forked — **before** Gunicorn has finished binding TCP port 8000. In the first scripted recovery attempt (07:58:09 UTC), an immediate `curl` after `is-active` returned `active` still received `502`/connection refused. The fix was to poll the real health endpoint until it returned HTTP 200:
+> [!WARNING]
+> **Readiness race (important nuance):** because the unit is `Type=simple`, systemd reports `active (running)` as soon as the Gunicorn master process is forked — **before** Gunicorn has finished binding TCP port 8000. In the first scripted recovery attempt (07:58:09 UTC), an immediate `curl` after `is-active` returned `active` still received `502`/connection refused. The fix is to poll the real health endpoint until it returns HTTP 200.
 
 ```bash
 for i in $(seq 1 30); do
@@ -120,4 +142,22 @@ Outcome: direct upstream health **200**, public health through Nginx **200**, li
 | 07:58:49 | Readiness confirmed after ~2 seconds; direct and public health returned `200 OK` with JSON `status: ok` |
 | 07:58:49 | Verification complete; listeners on `:8000` and `:80` restored |
 
-> Note: The first live run at 07:58:09 UTC exposed the readiness race described in section 4; the recovery procedure was amended to poll `/health` before the clean rerun recorded in `docs/evidence/phase3-incident.txt`.
+> [!NOTE]
+> The first live run at 07:58:09 UTC exposed the readiness race described in section 4; the recovery procedure was amended to poll `/health` before the clean rerun recorded in `docs/evidence/phase3-incident.txt`.
+
+## 7. Quick recovery checklist
+
+- [ ] Confirm the symptom from the public endpoint: `curl -i http://localhost/health`
+- [ ] Test the upstream directly: `curl -i http://127.0.0.1:8000/health` (exit 7 = refused)
+- [ ] Check listeners: `sudo ss -tulpn | grep -E ':(80|8000)\b'`
+- [ ] Check service state and clean/stop vs crash: `systemctl status webapp.service` and `journalctl -u webapp.service -n 20 --no-pager`
+- [ ] Validate proxy config and logs: `sudo nginx -t`, `/var/log/nginx/webapp_error.log`
+- [ ] Check host firewall: `sudo ufw status verbose`
+- [ ] Start the service and **poll `/health` until HTTP 200** — do not rely on `is-active` alone
+- [ ] Confirm both direct upstream and public Nginx health return `200 OK`
+
+---
+
+<div align="center">
+<sub>STDE202 DevOps 1 · Incident drill STDE202-DRILL-01 · <a href="../README.md">Back to README</a></sub>
+</div>
