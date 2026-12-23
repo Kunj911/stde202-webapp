@@ -1,6 +1,31 @@
-# Security, SSH Hardening and Firewall Notes
+<div align="center">
 
-This document records the security controls applied to the STDE202 WSL2 Ubuntu 24.04.5 deployment and the evidence used to verify them. Raw command output is in [`docs/evidence/`](evidence/).
+# Security, SSH Hardening & Firewall Notes
+
+**Least-privilege runtime · key-only SSH · default-deny UFW firewall · verified network exposure**
+
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04.5%20LTS-E95420?logo=ubuntu&logoColor=white)](#)
+[![SSH](https://img.shields.io/badge/SSH-Ed25519%20key--only%20%C2%B7%20no%20passwords-2ea44f?logo=openssh&logoColor=white)](#)
+[![UFW](https://img.shields.io/badge/UFW-active%20%C2%B7%2022%2F80%2F443-D22128?logo=ubuntu&logoColor=white)](#)
+[![Verified](https://img.shields.io/badge/evidence-captured-0b5cad?logo=readthedocs&logoColor=white)](#)
+
+[README](../README.md) · [Troubleshooting](troubleshooting.md) · [Git Conflict Log](git-conflict-log.md) · [Report](report/report.md) · [Evidence](evidence/)
+
+</div>
+
+---
+
+> [!NOTE]
+> This document records the security controls applied to the STDE202 WSL2 Ubuntu 24.04.5 deployment and the evidence used to verify them. Raw command output is in [`docs/evidence/`](evidence/).
+
+| Control area | Implemented control | Verified evidence |
+|---|---|---|
+| **Process isolation** | Non-login system user `appuser`; root-owned read-only code; writable logs only | [phase1-server.txt](evidence/phase1-server.txt) |
+| **systemd sandbox** | `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`, `ProtectHome`, empty capability set | `deploy/systemd/webapp.service` |
+| **SSH** | Ed25519 key login only; password, keyboard-interactive and root login disabled | [phase3-ssh.txt](evidence/phase3-ssh.txt) |
+| **Host firewall** | UFW active; default deny incoming; allow only `22/tcp`, `80/tcp`, `443/tcp` | [phase3-ufw.txt](evidence/phase3-ufw.txt) |
+| **Network exposure** | Gunicorn loopback-only `127.0.0.1:8000`; only Nginx public on `:80` | [phase3-network.txt](evidence/phase3-network.txt) |
+| **Deployed snapshot** | Services active, endpoints 200, permissions and hardening rechecked | [phase5-release-verification.txt](evidence/phase5-release-verification.txt) |
 
 ## 1. Service isolation and least privilege
 
@@ -11,6 +36,9 @@ This document records the security controls applied to the STDE202 WSL2 Ubuntu 2
 | Secrets/config protected | `/opt/webapp/.env` is `root:appuser` mode `0640`; `.env` is ignored by Git; `.env.example` is the only committed template | `stat`, `git check-ignore -v` |
 | Writable logs only | `/var/log/webapp` is `appuser:appuser` mode `0750` | `appuser` can write the log directory |
 | systemd sandboxing | `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ReadWritePaths=/var/log/webapp`, `ProtectKernelTunables=true`, `ProtectKernelModules=true`, `ProtectControlGroups=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`, empty `CapabilityBoundingSet` | `systemctl cat webapp.service`, `systemd-analyze security` optional |
+
+> [!TIP]
+> Least-privilege checks are executable, not just descriptive: `appuser` was verified **unable** to write `/opt/webapp` and **able** to write `/var/log/webapp`. See [`evidence/phase1-server.txt`](evidence/phase1-server.txt).
 
 ## 2. SSH key authentication and hardening
 
@@ -59,7 +87,8 @@ passwordauthentication no
 kbdinteractiveauthentication no
 ```
 
-Ubuntu 24.04 starts OpenSSH via `ssh.socket` (socket activation), so `ssh.service` is not necessarily running between connections. New sessions read the updated configuration. We did not close any existing Windows terminal session while testing.
+> [!IMPORTANT]
+> Ubuntu 24.04 starts OpenSSH via `ssh.socket` (socket activation), so `ssh.service` is not necessarily running between connections. New sessions read the updated configuration. Keep an existing session open while validating so a mistake cannot lock you out.
 
 ### Positive and negative tests
 
@@ -80,6 +109,9 @@ Full transcript: [`docs/evidence/phase3-ssh.txt`](evidence/phase3-ssh.txt).
 - On a cloud VM, also restrict port 22 in the provider's security group/NSG, and keep a second SSH session or the provider console open while testing. The provided hardening can lock out anyone who has not installed a key.
 - `scripts/setup.sh` generates a key for the invoking user only when `~/.ssh/authorized_keys` is empty (useful for a fresh local WSL instance). On a remote VM, add your own public key to `~/.ssh/authorized_keys` before running the script, or run setup from console first.
 - Do not expose this WSL SSH service to Windows/LAN unless required. If that is ever done, also apply Windows Firewall rules.
+
+> [!WARNING]
+> The current SSH key is local to WSL and intended for localhost verification. For a real host, use a passphrase-protected key and avoid copying private keys into the repository (`.gitignore` excludes them).
 
 ## 3. Host firewall (UFW)
 
@@ -120,7 +152,8 @@ sudo update-alternatives --set iptables  /usr/sbin/iptables-legacy
 sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
 ```
 
-The script resets UFW before applying the three rules, so repeated runs produce the same allow-list rather than accumulating duplicate or stale rules. UFW protects the WSL virtual interface; it is separate from Windows Defender Firewall. Windows access to `http://localhost` uses WSL2's localhost forwarding, so it should not be confused with exposing port 80 to the LAN.
+> [!NOTE]
+> The script resets UFW before applying the three rules, so repeated runs produce the same allow-list rather than accumulating duplicate or stale rules. UFW protects the WSL virtual interface; it is separate from Windows Defender Firewall. Windows access to `http://localhost` uses WSL2's localhost forwarding, so it should not be confused with exposing port 80 to the LAN.
 
 Raw output: [`docs/evidence/phase3-ufw.txt`](evidence/phase3-ufw.txt).
 
@@ -141,9 +174,18 @@ Gunicorn binding to `127.0.0.1` is deliberate: only Nginx on public port 80 can 
 
 ## 5. Residual risks and next steps
 
+> [!IMPORTANT]
+> The current deployment is a **local WSL2 environment**, not an Internet-facing production server. The items below are the main gaps to close before exposing it publicly.
+
 - **HTTP only:** port 80 is plaintext HTTP; port 443 is allowed by policy but no TLS certificate is configured. A production deployment should terminate TLS at Nginx (e.g., Let's Encrypt) and redirect 80 → 443.
 - **WSL lifecycle:** WSL2 can stop the distro when idle; services then stop until WSL restarts. Keep the Ubuntu terminal open or adjust WSL idle behaviour when demonstrating the app.
 - **SSH key custody:** the current key is local to WSL and is intended for localhost verification. Use a passphrase-protected key for real hosts.
 - **Log rotation:** logs are in `/var/log/webapp` and `/var/log/nginx`; add `logrotate` policy for long-running production use.
 - **Alert delivery:** cron + `health_check.sh` records warnings/critical results with exit codes, but there is no pager/email/Slack integration yet.
 - **Hardening depth:** consider `fail2ban`, unattended-upgrades, and `systemd-analyze security` review for an Internet-facing VM.
+
+---
+
+<div align="center">
+<sub>STDE202 DevOps 1 · Security notes · <a href="../README.md">Back to README</a></sub>
+</div>

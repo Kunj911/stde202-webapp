@@ -1,12 +1,29 @@
+<div align="center">
+
 # Git Merge Conflict Log
 
-**Date (UTC):** 2026-12-23T08:36:22Z
-**Repository:** <https://github.com/Kunj911/stde202-webapp>
-**Branches involved:** `feature/health-monitor` (HEAD `ce3ab38`) and `main` (`8b3cf53`, containing PR #4 from `docs/monitoring-runbook`)
-**Conflicting file:** `README.md`
-**Resolution commit:** `dce6d2e` — `merge: resolve README monitoring conflict keeping both docs`
-**Merged via:** Pull Request #5 — <https://github.com/Kunj911/stde202-webapp/pull/5>
-**Raw captured transcript:** [`docs/evidence/phase5-git-conflict.txt`](evidence/phase5-git-conflict.txt)
+**Deliberate README conflict between two monitoring branches — reproduced, resolved and verified**
+
+[![Conflict](https://img.shields.io/badge/conflict-README.md%20%C2%B7%20UU-D22128?logo=git&logoColor=white)](#)
+[![Resolved](https://img.shields.io/badge/resolved-dce6d2e-2ea44f?logo=git&logoColor=white)](#)
+[![PR](https://img.shields.io/badge/merged-PR%20%235-8250df?logo=github&logoColor=white)](https://github.com/Kunj911/stde202-webapp/pull/5)
+[![Evidence](https://img.shields.io/badge/evidence-captured-0b5cad?logo=readthedocs&logoColor=white)](evidence/phase5-git-conflict.txt)
+
+[README](../README.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md) · [Report](report/report.md) · [Raw transcript](evidence/phase5-git-conflict.txt)
+
+</div>
+
+---
+
+| Field | Value |
+|---|---|
+| **Date (UTC)** | 2026-12-23T08:36:22Z |
+| **Repository** | <https://github.com/Kunj911/stde202-webapp> |
+| **Branches involved** | `feature/health-monitor` (HEAD `ce3ab38`) and `main` (`8b3cf53`, containing PR #4 from `docs/monitoring-runbook`) |
+| **Conflicting file** | `README.md` |
+| **Resolution commit** | `dce6d2e` — `merge: resolve README monitoring conflict keeping both docs` |
+| **Merged via** | Pull Request #5 — <https://github.com/Kunj911/stde202-webapp/pull/5> |
+| **Raw captured transcript** | [`docs/evidence/phase5-git-conflict.txt`](evidence/phase5-git-conflict.txt) |
 
 ## 1. Why the conflict happened
 
@@ -66,9 +83,14 @@ Conflict markers left by Git (README.md lines 193–197):
 >>>>>>> main
 ```
 
-- `<<<<<<< HEAD` (ours) is the `feature/health-monitor` version.
-- `=======` separates the two versions.
-- `>>>>>>> main` (theirs) is the version merged in from `main`.
+| Marker | Meaning in this conflict |
+|---|---|
+| `<<<<<<< HEAD` | Start of **our** side — the `feature/health-monitor` version |
+| `=======` | Separator between the two versions |
+| `>>>>>>> main` | End of **their** side — the version merged in from `main` |
+
+> [!TIP]
+> `git log --merge --oneline -- <file>` lists exactly the commits from each side that touched the conflicted file. It is the fastest way to understand *why* the same lines changed before editing.
 
 ## 3. Resolution
 
@@ -105,9 +127,18 @@ Merge: ce3ab38 8b3cf53
 - The README monitoring section retained both the runbook/cron wording and the concrete exit-code test evidence link.
 - PR #5 was merged on GitHub: state `MERGED`, URL <https://github.com/Kunj911/stde202-webapp/pull/5>.
 
+> [!IMPORTANT]
+> A resolved conflict is not finished until the merge commit exists and `git status` shows no unmerged paths. Always check for leftover markers before `git add`.
+
 ## 5. What was learned / prevention
 
 - Frequent small PRs make conflicts small, but README sections that multiple branches edit are still a hotspot. Announce ownership of a section or split long-lived features into separate documentation files (`docs/security.md`, `docs/troubleshooting.md`) to reduce collisions.
 - Always run `git fetch origin` and merge/rebase `main` before opening a PR; this surfaces conflicts locally while context is fresh rather than in review.
 - Read both sides before resolving: here the conflict was a classic "both improved the same sentence" case, so dropping either side would have lost useful information. The resolution keeps the operational runbook wording plus the concrete test evidence.
 - After resolving, check for leftover markers and run `git diff --check` before committing.
+
+---
+
+<div align="center">
+<sub>STDE202 DevOps 1 · Git conflict log · <a href="../README.md">Back to README</a></sub>
+</div>
