@@ -190,7 +190,7 @@ Only [`.env.example`](.env.example) is committed. `APP_HOST`/`APP_PORT` are expa
 - **Logging:** ISO-8601 UTC timestamps to `/var/log/webapp/health_check.log` (override with `LOG_FILE`); sample:
   `2026-12-23T08:06:22Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.003067s uptime_seconds=13`
 - **Exit codes:** `0` = all OK, `1` = at least one WARN threshold, `2` = CRIT threshold or unhealthy HTTP endpoint. The script also exits `2` for invalid threshold values or an unwritable log path.
-- **Cron:** `/etc/cron.d/webapp-healthcheck` runs it as unprivileged `appuser` every 5 minutes. Test exit codes: `scripts/health_check.sh` tests passed for OK (0), WARN thresholds (1), HTTP failure (2), and disk CRIT (2) — see [`docs/evidence/phase4-health-tests.txt`](docs/evidence/phase4-health-tests.txt).
+- **Cron:** `/etc/cron.d/webapp-healthcheck` runs the script every 5 minutes as the unprivileged `appuser` and appends results to `/var/log/webapp/health_check.log`. The health-monitor test run verified exit codes `0` (OK), `1` (WARN thresholds) and `2` (HTTP failure and disk CRIT) — see [`docs/evidence/phase4-health-tests.txt`](docs/evidence/phase4-health-tests.txt).
 
 ### Security (details in [`docs/security.md`](docs/security.md))
 
