@@ -1,0 +1,24 @@
+﻿== Windows 11 PowerShell: curl.exe http://localhost/health ==
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 23 Dec 2026 08:08:25 GMT
+Content-Type: application/json
+Content-Length: 199
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T08:08:14.455412+00:00","status":"ok","timestamp":"2026-12-23T08:08:25.242144+00:00","uptime_seconds":10,"version":"1.0.0"}
+
+== Windows 11 PowerShell: curl.exe -I http://localhost/ ==
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 23 Dec 2026 08:08:25 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 272
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
