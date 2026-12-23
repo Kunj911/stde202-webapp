@@ -126,6 +126,8 @@ sudo ./scripts/setup.sh
 10. Installs `health_check.sh`, creates the log file owner/mode, installs `/etc/cron.d/webapp-healthcheck`, and runs one health check as `appuser`.
 11. Verifies `webapp.service`, `nginx.service`, `nginx -t` and `curl -fsS http://localhost/health`.
 
+Captured idempotence run (third consecutive execution, exit 0): [`docs/evidence/phase4-setup-idempotence.txt`](docs/evidence/phase4-setup-idempotence.txt). Scheduled cron execution evidence: [`docs/evidence/phase4-cron-run.txt`](docs/evidence/phase4-cron-run.txt).
+
 > **Remote VM note:** `setup.sh` can disable password SSH login. Before running it on a cloud VM, place your own public key in `~/.ssh/authorized_keys` (or keep a provider console session open). On an empty fresh WSL instance it generates a local key for the invoking user so you are not locked out.
 
 ### Verify the deployment
@@ -190,7 +192,7 @@ Only [`.env.example`](.env.example) is committed. `APP_HOST`/`APP_PORT` are expa
 - **Logging:** ISO-8601 UTC timestamps to `/var/log/webapp/health_check.log` (override with `LOG_FILE`); sample:
   `2026-12-23T08:06:22Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.003067s uptime_seconds=13`
 - **Exit codes:** `0` = all OK, `1` = at least one WARN threshold, `2` = CRIT threshold or unhealthy HTTP endpoint. The script also exits `2` for invalid threshold values or an unwritable log path.
-- **Cron and runbook:** `/etc/cron.d/webapp-healthcheck` schedules the check every 5 minutes as the unprivileged `appuser` and appends structured results to `/var/log/webapp/health_check.log` (cron stdout/stderr are suppressed). The health-monitor test run verified exit codes `0` (OK), `1` (WARN thresholds) and `2` (HTTP failure and disk CRIT); threshold overrides are listed above. See captured evidence in [`docs/evidence/phase4-health-tests.txt`](docs/evidence/phase4-health-tests.txt).
+- **Cron and runbook:** `/etc/cron.d/webapp-healthcheck` schedules the check every 5 minutes as the unprivileged `appuser` and appends structured results to `/var/log/webapp/health_check.log` (cron stdout/stderr are suppressed). The health-monitor test run verified exit codes `0` (OK), `1` (WARN thresholds) and `2` (HTTP failure and disk CRIT); threshold overrides are listed above. See captured evidence in [`docs/evidence/phase4-health-tests.txt`](docs/evidence/phase4-health-tests.txt) and the cron-triggered run at 08:35:01Z in [`docs/evidence/phase4-cron-run.txt`](docs/evidence/phase4-cron-run.txt).
 
 ### Security (details in [`docs/security.md`](docs/security.md))
 
@@ -205,7 +207,15 @@ Only [`.env.example`](.env.example) is committed. `APP_HOST`/`APP_PORT` are expa
 
 - **Main branch:** `main` contains only reviewed/merged work; initial scaffold was committed directly, all later features landed through PRs.
 - **Atomic commits with Conventional Commit messages** (`chore`, `feat`, `fix`, `docs`, `test`): repository baseline and app scaffold; systemd unit; Nginx proxy; security/incident docs; README; monitoring; setup automation; final report.
-- **Feature branches merged via GitHub Pull Requests:** `feature/nginx-reverse-proxy`, `feature/security-hardening`, `docs/readme-architecture`, `feature/health-monitor`, `feature/setup-automation`, `docs/final-report`.
-- **Deliberate merge conflict:** `README.md` was edited on both the documentation branch and `feature/health-monitor`; the conflict was resolved locally by keeping the structured README and integrating the monitoring section. Markers, commands, and rationale are recorded in [`docs/git-conflict-log.md`](docs/git-conflict-log.md).
-- **Release:** annotated tag `v1.0` (`git tag -a v1.0 -m "..."`) after all PRs merged and verification passed.
+- **Feature branches merged via GitHub Pull Requests:**
+  - [#1](https://github.com/Kunj911/stde202-webapp/pull/1) `feature/nginx-reverse-proxy` — systemd unit + Nginx reverse proxy (merge `322a0e5`)
+  - [#2](https://github.com/Kunj911/stde202-webapp/pull/2) `feature/security-hardening` — evidence, SSH/UFW/network docs and incident drill (merge `d9ba00e`)
+  - [#3](https://github.com/Kunj911/stde202-webapp/pull/3) `docs/readme-architecture` — full README and transcript encoding normalization (merge `b915e30`)
+  - [#4](https://github.com/Kunj911/stde202-webapp/pull/4) `docs/monitoring-runbook` — monitoring cron/runbook notes (merge `8b3cf53`)
+  - [#5](https://github.com/Kunj911/stde202-webapp/pull/5) `feature/health-monitor` — health check script, exit-code tests and README conflict resolution (merge `ba34f3f`)
+  - [#6](https://github.com/Kunj911/stde202-webapp/pull/6) `feature/setup-automation` — idempotent `setup.sh`, idempotence and cron evidence (merge `f4ba997`)
+  - [#7](https://github.com/Kunj911/stde202-webapp/pull/7) `docs/final-report` — final report, Git conflict log and final verification evidence
+- **Deliberate merge conflict:** `docs/monitoring-runbook` (PR #4) and `feature/health-monitor` both rewrote the same README cron bullet. Merging `main` into `feature/health-monitor` produced a real content conflict (`UU README.md`, `<<<<<<< HEAD` / `=======` / `>>>>>>> main`); it was resolved by combining the runbook wording with the exit-code test evidence and committed as `dce6d2e`. Markers, commands, and rationale are recorded in [`docs/git-conflict-log.md`](docs/git-conflict-log.md) and [`docs/evidence/phase5-git-conflict.txt`](docs/evidence/phase5-git-conflict.txt).
+- **Release:** annotated tag `v1.0` (`git tag -a v1.0 -m "STDE202 DevOps 1 v1.0: secure, monitored webapp deployment"`) created on `main` after all PRs merged and verification passed, then pushed to `origin`.
+- **Report:** the 4–6 page report draft is in [`docs/report/report.md`](docs/report/report.md).
 - **Hygiene:** `.env`, `venv/`, `__pycache__/`, `*.log`, SSH keys and certificates are ignored; only `.env.example` is committed. See evidence in [`docs/evidence/phase0-git.txt`](docs/evidence/phase0-git.txt) and the repository history.

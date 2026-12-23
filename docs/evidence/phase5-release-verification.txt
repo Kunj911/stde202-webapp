@@ -1,0 +1,171 @@
+== Release verification snapshot ==
+captured_utc=2026-12-23T08:41:02Z
+
+== Runtime health (public via Nginx) ==
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 23 Dec 2026 08:41:02 GMT
+Content-Type: application/json
+Content-Length: 198
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T08:40:55.354206+00:00","status":"ok","timestamp":"2026-12-23T08:41:02.920665+00:00","uptime_seconds":7,"version":"1.0.0"}
+
+== Runtime health (upstream Gunicorn loopback only) ==
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 23 Dec 2026 08:41:02 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 198
+
+{"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T08:40:55.354206+00:00","status":"ok","timestamp":"2026-12-23T08:41:02.932088+00:00","uptime_seconds":7,"version":"1.0.0"}
+
+== Services ==
+webapp.service  active=active   enabled=enabled
+nginx.service   active=active   enabled=enabled
+cron.service    active=active   enabled=enabled
+ssh.socket      active=active   enabled=enabled
+ufw.service     active=active   enabled=enabled
+
+== Listening sockets (ports 22/80/443/8000) ==
+tcp   LISTEN 0      2048        127.0.0.1:8000       0.0.0.0:*    users:(("gunicorn",pid=309,fd=8),("gunicorn",pid=225,fd=8))                                                                                                                                                                                                                                                       
+tcp   LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=256,fd=7),("nginx",pid=255,fd=7),("nginx",pid=254,fd=7),("nginx",pid=253,fd=7),("nginx",pid=252,fd=7),("nginx",pid=251,fd=7),("nginx",pid=250,fd=7),("nginx",pid=249,fd=7),("nginx",pid=248,fd=7),("nginx",pid=247,fd=7),("nginx",pid=246,fd=7),("nginx",pid=245,fd=7),("nginx",pid=243,fd=7))
+tcp   LISTEN 0      4096          0.0.0.0:22         0.0.0.0:*    users:(("systemd",pid=1,fd=67))                                                                                                                                                                                                                                                                                   
+tcp   LISTEN 0      511              [::]:80            [::]:*    users:(("nginx",pid=256,fd=8),("nginx",pid=255,fd=8),("nginx",pid=254,fd=8),("nginx",pid=253,fd=8),("nginx",pid=252,fd=8),("nginx",pid=251,fd=8),("nginx",pid=250,fd=8),("nginx",pid=249,fd=8),("nginx",pid=248,fd=8),("nginx",pid=247,fd=8),("nginx",pid=246,fd=8),("nginx",pid=245,fd=8),("nginx",pid=243,fd=8))
+tcp   LISTEN 0      4096             [::]:22            [::]:*    users:(("systemd",pid=1,fd=68))                                                                                                                                                                                                                                                                                   
+
+== UFW ==
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+
+
+== Effective SSH hardening ==
+maxauthtries 3
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+permitemptypasswords no
+
+== Health check as appuser ==
+2026-12-23T08:41:03Z [INFO] health check started host=GTBOOK user=appuser url=http://localhost/health
+2026-12-23T08:41:03Z [OK] disk usage 1% on / (warn=80%, crit=90%)
+2026-12-23T08:41:03Z [OK] memory usage 7.1% (warn=80%, crit=90%)
+2026-12-23T08:41:03Z [OK] cpu load1=0.40 load5=0.36 load15=0.24 cores=12 per_core=0.03 (warn=1.0, crit=2.0)
+2026-12-23T08:41:03Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.002966s uptime_seconds=8
+2026-12-23T08:41:03Z [INFO] health check finished overall=OK
+health_exit=0
+
+== Scheduled cron evidence (durable log) ==
+2026-12-23T08:35:01Z [INFO] health check started host=GTBOOK user=appuser url=http://localhost/health
+2026-12-23T08:35:01Z [OK] disk usage 1% on / (warn=80%, crit=90%)
+2026-12-23T08:35:01Z [OK] memory usage 7.1% (warn=80%, crit=90%)
+2026-12-23T08:35:01Z [OK] cpu load1=0.44 load5=0.45 load15=0.21 cores=12 per_core=0.04 (warn=1.0, crit=2.0)
+2026-12-23T08:35:01Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.003213s uptime_seconds=23
+2026-12-23T08:35:01Z [INFO] health check finished overall=OK
+
+== Deployed permissions ==
+drwxr-x--- root:appuser /opt/webapp
+drwxr-x--- root:appuser /opt/webapp/app
+-rw-r----- root:appuser /opt/webapp/.env
+-rwxr-x--- root:appuser /opt/webapp/scripts/health_check.sh
+stat: cannot statx '/opt/webapp/scripts/setup.sh': No such file or directory
+drwxr-x--- appuser:appuser /var/log/webapp
+-rw-r----- appuser:appuser /var/log/webapp/health_check.log
+-rw-r--r-- root:root /etc/cron.d/webapp-healthcheck
+
+== Git working tree (docs/final-report, pre-merge snapshot) ==
+## docs/final-report
+
+== Git history graph ==
+* 1779462 (HEAD -> docs/final-report) docs(readme): reference final report, PRs, conflict log and ops evidence
+* c212333 docs(report): add end-term project report draft
+* 6f04c1c docs(conflict): log resolved README merge conflict with markers and rationale
+*   f4ba997 (origin/main, origin/HEAD, main) Merge pull request #6 from Kunj911/feature/setup-automation
+|\  
+| * abf8ace (feature/setup-automation) docs(ops): record setup idempotence and scheduled cron health check
+| * 12ab13b feat(setup): add idempotent server setup automation
+|/  
+*   ba34f3f Merge pull request #5 from Kunj911/feature/health-monitor
+|\  
+| *   dce6d2e (feature/health-monitor) merge: resolve README monitoring conflict keeping both docs
+| |\  
+| |/  
+|/|   
+* |   8b3cf53 Merge pull request #4 from Kunj911/docs/monitoring-runbook
+|\ \  
+| * | 78293e9 (docs/monitoring-runbook) docs(monitor): expand monitoring cron schedule and runbook notes
+|/ /  
+| * ce3ab38 docs(monitor): document health check thresholds, cron and test evidence
+| * 978a102 test(monitor): record OK, WARN and CRIT exit-code verification
+| * f71578a feat(monitor): add health check script with threshold exit codes
+|/  
+*   b915e30 Merge pull request #3 from Kunj911/docs/readme-architecture
+|\  
+| * 758893f (docs/readme-architecture) docs(readme): expand README with architecture, setup and security notes
+| * 8f57725 fix(docs): normalize evidence transcripts to UTF-8
+|/  
+*   d9ba00e Merge pull request #2 from Kunj911/feature/security-hardening
+|\  
+| * 60697af docs(incident): document deliberate webapp outage and recovery
+| * b30f022 docs(security): document SSH hardening, UFW rules and network verification
+| * f0bd443 docs(evidence): add baseline and deployment verification evidence
+|/  
+*   322a0e5 Merge pull request #1 from Kunj911/feature/nginx-reverse-proxy
+|\  
+| * ef1d694 feat(nginx): add reverse proxy for port 80 to 8000
+| * 36ae1ef feat(systemd): add hardened webapp service unit
+|/  
+* 3e52b66 feat(app): add Flask app with / and /health endpoints
+* f1b1ad0 chore(repo): initialize repository baseline
+
+commit_total=25
+commit_non_merge=18
+
+== Tracked files ==
+.env.example
+.gitattributes
+.gitignore
+README.md
+app/__init__.py
+app/main.py
+app/requirements.txt
+app/wsgi.py
+deploy/nginx/webapp.conf
+deploy/systemd/webapp.service
+docs/evidence/phase0-git.txt
+docs/evidence/phase0-preflight.txt
+docs/evidence/phase1-server.txt
+docs/evidence/phase2-browser-health.png
+docs/evidence/phase2-browser-root.png
+docs/evidence/phase2-deployment.txt
+docs/evidence/phase2-windows-access.txt
+docs/evidence/phase3-incident.txt
+docs/evidence/phase3-network.txt
+docs/evidence/phase3-ssh.txt
+docs/evidence/phase3-ufw.txt
+docs/evidence/phase4-cron-run.txt
+docs/evidence/phase4-health-tests.txt
+docs/evidence/phase4-setup-idempotence.txt
+docs/evidence/phase5-git-conflict.txt
+docs/git-conflict-log.md
+docs/report/report.md
+docs/security.md
+docs/troubleshooting.md
+scripts/health_check.sh
+scripts/setup.sh
