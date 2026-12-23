@@ -1,0 +1,21 @@
+== Scheduled cron execution in the durable health log ==
+2026-12-23T08:35:01Z [INFO] health check started host=GTBOOK user=appuser url=http://localhost/health
+2026-12-23T08:35:01Z [OK] disk usage 1% on / (warn=80%, crit=90%)
+2026-12-23T08:35:01Z [OK] memory usage 7.1% (warn=80%, crit=90%)
+2026-12-23T08:35:01Z [OK] cpu load1=0.44 load5=0.45 load15=0.21 cores=12 per_core=0.04 (warn=1.0, crit=2.0)
+2026-12-23T08:35:01Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.003213s uptime_seconds=23
+2026-12-23T08:35:01Z [INFO] health check finished overall=OK
+
+== Cron unit definition (/etc/cron.d/webapp-healthcheck) ==
+# STDE202: run the health check as the unprivileged service user every 5 minutes.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/5 * * * * appuser /opt/webapp/scripts/health_check.sh >/dev/null 2>&1
+
+== Cron service state ==
+active
+
+== File metadata ==
+-rw-r--r-- root:root /etc/cron.d/webapp-healthcheck
+-rwxr-x--- root:appuser /opt/webapp/scripts/health_check.sh
+-rw-r----- appuser:appuser /var/log/webapp/health_check.log
