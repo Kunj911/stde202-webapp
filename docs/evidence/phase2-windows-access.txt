@@ -1,4 +1,4 @@
-﻿== Windows 11 PowerShell: curl.exe http://localhost/health ==
+== Windows 11 PowerShell: curl.exe http://localhost/health ==
 HTTP/1.1 200 OK
 Server: nginx
 Date: Wed, 23 Dec 2026 08:08:25 GMT
