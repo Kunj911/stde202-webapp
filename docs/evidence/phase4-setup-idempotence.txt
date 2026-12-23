@@ -1,0 +1,80 @@
+== setup.sh idempotence check (third run on already-configured host) ==
+started_utc=2026-12-23T08:32:33Z
+[setup 2026-12-23T08:32:34Z] starting idempotent setup (repo=/mnt/c/Users/Kunj Mistry/Desktop/studies/devops wsl/end term/stde202-webapp, app=/opt/webapp, user=appuser)
+[setup 2026-12-23T08:32:34Z] installing operating system packages
+[setup 2026-12-23T08:32:38Z] service user appuser and group appuser already exist
+[setup 2026-12-23T08:32:38Z] deploying application source to /opt/webapp
+[setup 2026-12-23T08:32:38Z] installing pinned Python dependencies
+installed Flask 3.0.3 | Gunicorn 23.0.0
+[setup 2026-12-23T08:32:39Z] preserving existing /opt/webapp/.env
+[setup 2026-12-23T08:32:39Z] installing and starting webapp.service
+[setup 2026-12-23T08:32:41Z] webapp.service is active and responding on http://127.0.0.1:8000/health
+[setup 2026-12-23T08:32:41Z] installing Nginx reverse proxy configuration
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+[setup 2026-12-23T08:32:41Z] configuring SSH key authentication and hardening
+[setup 2026-12-23T08:32:42Z] SSH hardened for kunj_mistry: key login only, password and root login disabled
+[setup 2026-12-23T08:32:42Z] configuring UFW: deny incoming by default; allow only 22, 80, 443
+[setup 2026-12-23T08:32:46Z] UFW active; allowed inbound: 22/tcp 80/tcp 443/tcp 
+[setup 2026-12-23T08:32:46Z] installing health_check.sh and cron schedule
+2026-12-23T08:32:46Z [INFO] health check started host=GTBOOK user=appuser url=http://localhost/health
+2026-12-23T08:32:46Z [OK] disk usage 1% on / (warn=80%, crit=90%)
+2026-12-23T08:32:46Z [OK] memory usage 7.1% (warn=80%, crit=90%)
+2026-12-23T08:32:46Z [OK] cpu load1=1.00 load5=0.49 load15=0.20 cores=12 per_core=0.08 (warn=1.0, crit=2.0)
+2026-12-23T08:32:46Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.002987s uptime_seconds=6
+2026-12-23T08:32:46Z [INFO] health check finished overall=OK
+[setup 2026-12-23T08:32:46Z] initial health_check.sh returned OK (exit 0)
+[setup 2026-12-23T08:32:46Z] running final verification
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[setup 2026-12-23T08:32:47Z] setup complete (idempotent): webapp=active nginx=active ufw=active cron=active health_log=/var/log/webapp/health_check.log
+setup_exit=0
+
+== Post-setup verification ==
+date_utc=2026-12-23T08:32:47Z
+webapp=active nginx=active cron=active ssh_socket=active
+ufw=Status: active
+
+== health_check.sh as appuser ==
+2026-12-23T08:32:47Z [INFO] health check started host=GTBOOK user=appuser url=http://localhost/health
+2026-12-23T08:32:47Z [OK] disk usage 1% on / (warn=80%, crit=90%)
+2026-12-23T08:32:47Z [OK] memory usage 7.2% (warn=80%, crit=90%)
+2026-12-23T08:32:47Z [OK] cpu load1=1.00 load5=0.49 load15=0.20 cores=12 per_core=0.08 (warn=1.0, crit=2.0)
+2026-12-23T08:32:47Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.001601s uptime_seconds=6
+2026-12-23T08:32:47Z [INFO] health check finished overall=OK
+health_exit=0
+
+== Durable health log tail ==
+2026-12-23T08:32:46Z [OK] memory usage 7.1% (warn=80%, crit=90%)
+2026-12-23T08:32:46Z [OK] cpu load1=1.00 load5=0.49 load15=0.20 cores=12 per_core=0.08 (warn=1.0, crit=2.0)
+2026-12-23T08:32:46Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.002987s uptime_seconds=6
+2026-12-23T08:32:46Z [INFO] health check finished overall=OK
+2026-12-23T08:32:47Z [INFO] health check started host=GTBOOK user=appuser url=http://localhost/health
+2026-12-23T08:32:47Z [OK] disk usage 1% on / (warn=80%, crit=90%)
+2026-12-23T08:32:47Z [OK] memory usage 7.2% (warn=80%, crit=90%)
+2026-12-23T08:32:47Z [OK] cpu load1=1.00 load5=0.49 load15=0.20 cores=12 per_core=0.08 (warn=1.0, crit=2.0)
+2026-12-23T08:32:47Z [OK] http health http://localhost/health HTTP 200 status=ok time=0.001601s uptime_seconds=6
+2026-12-23T08:32:47Z [INFO] health check finished overall=OK
+
+== Cron unit and schedule ==
+# STDE202: run the health check as the unprivileged service user every 5 minutes.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/5 * * * * appuser /opt/webapp/scripts/health_check.sh >/dev/null 2>&1
+cron_last_trigger=Wed 2026-12-23 14:02:10 IST
+
+== Public health response ==
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 23 Dec 2026 08:32:47 GMT
+Content-Type: application/json
+Content-Length: 198
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T08:32:40.362947+00:00","status":"ok","timestamp":"2026-12-23T08:32:47.311657+00:00","uptime_seconds":6,"version":"1.0.0"}
+
