@@ -19,13 +19,13 @@
 [![Report](https://img.shields.io/badge/report-6%20pages%20%C2%B7%20PDF-0b5cad)](docs/report/report.pdf)
 [![Repo](https://img.shields.io/badge/GitHub-stde202--webapp-181717?logo=github&logoColor=white)](https://github.com/Kunj911/stde202-webapp)
 
-**Repository:** <https://github.com/Kunj911/stde202-webapp>  
+**Repository:** <https://github.com/Kunj911/stde202-webapp> 
 **Report:** [`docs/report/report.md`](docs/report/report.md) · [`report.pdf`](docs/report/report.pdf)
 
 </div>
 
 <p align="center">
-  <img src="docs/evidence/phase2-browser-root.png" alt="Landing page through Nginx at http://localhost/" width="49%">
+  <img src="docs/evidence/phase2-browser-root.png" alt="Landing page through Nginx at http://localhost/" width="49%"> 
   <img src="docs/evidence/phase2-browser-health.png" alt="Health endpoint through Nginx at http://localhost/health" width="49%">
 </p>
 <p align="center"><sub>Windows 11 / Microsoft Edge → <code>http://localhost/</code> and <code>http://localhost/health</code> (served by Nginx inside WSL2 Ubuntu).</sub></p>
@@ -305,7 +305,7 @@ Only [`.env.example`](.env.example) is committed. `APP_HOST`/`APP_PORT` are expa
   | [#5](https://github.com/Kunj911/stde202-webapp/pull/5) | `feature/health-monitor` | Health check script, exit-code tests and README conflict resolution | `ba34f3f` |
   | [#6](https://github.com/Kunj911/stde202-webapp/pull/6) | `feature/setup-automation` | Idempotent `setup.sh`, idempotence and cron evidence | `f4ba997` |
   | [#7](https://github.com/Kunj911/stde202-webapp/pull/7) | `docs/final-report` | Report, Git conflict log and release snapshot | `ab460b4` |
-  | [#8](https://github.com/Kunj911/stde202-webapp/pull/8) | `docs/readme-polish` | Polished README/docs, badges, callouts and PDF report | _see tag `v1.1`_ |
+  | [#8](https://github.com/Kunj911/stde202-webapp/pull/8) | `docs/readme-polish` | Polished README/docs, badges, callouts and PDF report | MERGED (tag `v1.1`) |
 
 - **Deliberate merge conflict:** `docs/monitoring-runbook` (PR #4) and `feature/health-monitor` both rewrote the same README cron bullet. Merging `main` into `feature/health-monitor` produced a real content conflict (`UU README.md`, `<<<<<<< HEAD` / `=======` / `>>>>>>> main`); it was resolved by combining the runbook wording with the exit-code test evidence and committed as `dce6d2e`. Markers, commands and rationale are recorded in [`docs/git-conflict-log.md`](docs/git-conflict-log.md) and [`docs/evidence/phase5-git-conflict.txt`](docs/evidence/phase5-git-conflict.txt).
 - **Releases:**

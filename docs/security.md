@@ -13,10 +13,7 @@
 
 </div>
 
----
-
-> [!NOTE]
-> This document records the security controls applied to the STDE202 WSL2 Ubuntu 24.04.5 deployment and the evidence used to verify them. Raw command output is in [`docs/evidence/`](evidence/).
+---\n\n> [!NOTE]\n> This document records the security controls applied to the STDE202 WSL2 Ubuntu 24.04.5 deployment and the evidence used to verify them. Raw command output is in [`docs/evidence/`](evidence/).
 
 | Control area | Implemented control | Verified evidence |
 |---|---|---|
@@ -175,17 +172,17 @@ Gunicorn binding to `127.0.0.1` is deliberate: only Nginx on public port 80 can 
 ## 5. Residual risks and next steps
 
 > [!IMPORTANT]
-> The current deployment is a **local WSL2 environment**, not an Internet-facing production server. The items below are the main gaps to close before exposing it publicly.
+> The current deployment is a **local WSL2 environment**, not an Internet-facing production server. The items below describe the boundary differences between this baseline and a public production host.
 
-- **HTTP only:** port 80 is plaintext HTTP; port 443 is allowed by policy but no TLS certificate is configured. A production deployment should terminate TLS at Nginx (e.g., Let's Encrypt) and redirect 80 → 443.
-- **WSL lifecycle:** WSL2 can stop the distro when idle; services then stop until WSL restarts. Keep the Ubuntu terminal open or adjust WSL idle behaviour when demonstrating the app.
-- **SSH key custody:** the current key is local to WSL and is intended for localhost verification. Use a passphrase-protected key for real hosts.
-- **Log rotation:** logs are in `/var/log/webapp` and `/var/log/nginx`; add `logrotate` policy for long-running production use.
-- **Alert delivery:** cron + `health_check.sh` records warnings/critical results with exit codes, but there is no pager/email/Slack integration yet.
-- **Hardening depth:** consider `fail2ban`, unattended-upgrades, and `systemd-analyze security` review for an Internet-facing VM.
-
----
+- **HTTP only:** port 80 serves plaintext HTTP without TLS termination. Port 443 is permitted in UFW for future HTTPS termination at Nginx with an HTTP-to-HTTPS redirect.
+- **WSL lifecycle:** WSL2 stops the distro after idle timeouts, which stops all systemd services until WSL restarts. Keep an Ubuntu terminal open during demonstrations.
+- **SSH key custody:** the current key is local to WSL and scoped to localhost verification. Production hosts require passphrase-protected keys and provider security-group rules on port 22.
+- **Log rotation:** logs are written to `/var/log/webapp` and `/var/log/nginx` without a `logrotate` policy in this baseline.
+- **Alert delivery:** cron and `health_check.sh` record `WARN`/`CRIT` results with exit codes `1`/`2`, without external pager, email, or Slack integration.
+- **Host hardening extras:** `fail2ban`, `unattended-upgrades`, and `systemd-analyze security` audits are not configured in this local baseline.
 
 <div align="center">
+
 <sub>STDE202 DevOps 1 · Security notes · <a href="../README.md">Back to README</a></sub>
+
 </div>

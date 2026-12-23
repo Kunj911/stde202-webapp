@@ -7,15 +7,13 @@
 [![Incident](https://img.shields.io/badge/incident-STDE202--DRILL--01-D22128?logo=github&logoColor=white)](#)
 [![Symptom](https://img.shields.io/badge/symptom-HTTP%20502%20Bad%20Gateway-orange)](#)
 [![Status](https://img.shields.io/badge/status-recovered%20%C2%B7%20verified-2ea44f)](#)
-[![Readiness](https://img.shields.io/badge/readiness-poll%20%2Fhealth-0b5cad?logo=linux&logoColor=white)](#)
+[![Readiness](https://img.shields.io/badge/readiness-poll%2Fhealth-0b5cad?logo=linux&logoColor=white)](#)
 
 [README](../README.md) · [Security](security.md) · [Git Conflict Log](git-conflict-log.md) · [Report](report/report.md) · [Raw transcript](evidence/phase3-incident.txt)
 
 </div>
 
----
-
-| Field | Value |
+---\n\n| Field | Value |
 |---|---|
 | **Incident ID** | `STDE202-DRILL-01` |
 | **Date (UTC)** | 2026-12-23T07:58:48Z (13:28:48 IST) |
@@ -25,10 +23,7 @@
 | **Outcome** | Recovered in ~1–2 s; direct and public health returned HTTP 200; readiness race found and fixed in tooling |
 | **Raw transcript** | [`docs/evidence/phase3-incident.txt`](evidence/phase3-incident.txt) |
 
-> [!IMPORTANT]
-> **Symptom:** public `/health` returned **502 Bad Gateway** from Nginx. **Root cause:** `webapp.service` was cleanly stopped, so nothing listened on upstream `127.0.0.1:8000` (`ECONNREFUSED`). **Fix:** `systemctl start webapp.service` **plus polling `/health` for HTTP readiness** — `systemctl is-active` alone returned success before Gunicorn bound the port. **Prevention:** cron-based health checks with CRIT exit code, Nginx error-log triage and this runbook.
-
----
+> [!SUMMARY]\n> **Symptom:** public `/health` returned **502 Bad Gateway** from Nginx. **Root cause:** `webapp.service` was cleanly stopped, so nothing listened on upstream `127.0.0.1:8000` (`ECONNREFUSED`). **Fix:** `systemctl start webapp.service` **plus polling `/health` for HTTP readiness** — `systemctl is-active` alone returned success before Gunicorn bound the port. **Prevention:** cron-based health checks with CRIT exit code, Nginx error-log triage and this runbook.
 
 ## 1. Symptom
 
@@ -47,8 +42,7 @@ Nginx itself was alive and listening; the failure was behind the reverse proxy. 
 
 `webapp.service` (Gunicorn) was **inactive (dead)** after the deliberate stop, so nothing was listening on upstream `127.0.0.1:8000`. Nginx accepted the client connection on port 80, attempted to connect to its configured upstream, received TCP `ECONNREFUSED`, and correctly returned **502 Bad Gateway**.
 
-> [!NOTE]
-> The shutdown was a clean systemd stop (`status=0/SUCCESS`, Gunicorn log: `Handling signal: quit` / `Shutting down: Master`), not an application crash. `Restart=on-failure` therefore did not restart the service; that is expected behaviour for an operator-initiated stop.
+> [!NOTE]\n> The shutdown was a clean systemd stop (`status=0/SUCCESS`, Gunicorn log: `Handling signal: quit` / `Shutting down: Master`), not an application crash. `Restart=on-failure` therefore did not restart the service; that is expected behaviour for an operator-initiated stop.
 
 ## 3. Diagnostic sequence (symptom → probable layer → evidence)
 
@@ -57,14 +51,13 @@ The troubleshooting approach was to walk from the outside in: public HTTP → re
 | Step | Diagnostic command | Actual observation | Conclusion |
 |---|---|---|---|
 | 1 | `curl -sS -i http://localhost/health` | `502 Bad Gateway` from `Server: nginx` | Nginx is up; upstream or proxying is failing |
-| 2 | `curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/health` | `curl: (7) Failed to connect to 127.0.0.1 port 8000 ... Couldn't connect to server` (`http_code=000`, exit 7) | Upstream is not accepting connections |
-| 3 | `ss -tulpn \| grep -E ':(80\|8000)\b'` | Only Nginx on `0.0.0.0:80` / `[::]:80`; **no listener on 8000** | Confirms the app process/socket is absent |
+| 2 | `curl -sS -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8000/health` | `curl: (7) Failed to connect to 127.0.0.1 port 8000 ... Couldn't connect to server` (`http_code=000`, exit 7) | Upstream is not accepting connections |
+| 3 | `ss -tulpn \\| grep -E ':(80\\|8000)\\b'` | Only Nginx on `0.0.0.0:80` / `[::]:80`; **no listener on 8000** | Confirms the app process/socket is absent |
 | 4 | `systemctl status webapp.service --no-pager` | `Active: inactive (dead) since ... 13:28:48 IST`; `Main PID ... code=exited, status=0/SUCCESS`; `Loaded: ... enabled` | Unit is enabled but stopped cleanly |
 | 5 | `journalctl -u webapp.service -n 12 --no-pager` | `Stopping webapp.service...`, `Deactivated successfully`, `Stopped ...` | Process was stopped, no crash trace |
 | 6 | `sudo nginx -t` | `syntax is ok`, `test is successful` | Rules out a broken Nginx configuration |
-| 7 | `sudo tail -n 8 /var/log/nginx/webapp_error.log` | `connect() failed (111: Connection refused) while connecting to upstream ... upstream: "http://127.0.0.1:8000/health"` | Nginx error log pinpoints refused connection to upstream |
+| 7 | `sudo tail -n 8 /var/log/nginx/webapp_error.log` | `connect() failed (111: Connection refused) while connecting to upstream ... upstream: \"http://127.0.0.1:8000/health\"` | Nginx error log pinpoints refused connection to upstream |
 | 8 | `sudo tail -n 8 /var/log/webapp/error.log` | Gunicorn log ends with `Handling signal: quit`, `Worker exiting`, `Shutting down: Master` | Matches a clean SIGQUIT shutdown, not an exception |
-| 9 | `sudo ufw status verbose` | `Status: active`; default `deny (incoming)`, `allow (outgoing)`; `80/tcp ALLOW IN Anywhere`, `22/tcp`, `443/tcp`; Nginx is still reachable on 80 | Firewall is not blocking HTTP |
 
 Key evidence excerpts:
 
@@ -91,8 +84,7 @@ upstream: "http://127.0.0.1:8000/health", host: "localhost"
 sudo systemctl start webapp.service
 ```
 
-> [!WARNING]
-> **Readiness race (important nuance):** because the unit is `Type=simple`, systemd reports `active (running)` as soon as the Gunicorn master process is forked — **before** Gunicorn has finished binding TCP port 8000. In the first scripted recovery attempt (07:58:09 UTC), an immediate `curl` after `is-active` returned `active` still received `502`/connection refused. The fix is to poll the real health endpoint until it returns HTTP 200.
+> [!WARNING]\n> **Readiness race (important nuance):** because the unit is `Type=simple`, systemd reports `active (running)` as soon as the Gunicorn master process is forked — **before** Gunicorn has finished binding TCP port 8000. In the first scripted recovery attempt (07:58:09 UTC), an immediate `curl` after `is-active` returned `active` still received `502`/connection refused. The fix is to poll the real health endpoint until it returns HTTP 200.
 
 ```bash
 for i in $(seq 1 30); do
@@ -112,10 +104,11 @@ HTTP/1.1 200 OK
 Server: nginx
 Content-Type: application/json
 ...
+
 {"app":"stde202-webapp","environment":"production","started_at":"2026-12-23T07:58:48.850080+00:00","status":"ok",...,"uptime_seconds":0,"version":"1.0.0"}
 
-tcp LISTEN 0 2048 127.0.0.1:8000 ... users:(("gunicorn",pid=491,...),("gunicorn",pid=486,...))
-tcp LISTEN 0 511 0.0.0.0:80 ... users:(("nginx",...))
+tcp LISTEN 0 2048 127.0.0.1:8000 ... users:((("gunicorn",pid=491,...),("gunicorn",pid=486,...))
+tcp LISTEN 0 511 0.0.0.0:80 ... users:((("nginx",...))
 ```
 
 Outcome: direct upstream health **200**, public health through Nginx **200**, listeners restored on `127.0.0.1:8000` and `0.0.0.0:80`. This readiness polling pattern is what `scripts/setup.sh` now uses in its deployment verification.
@@ -140,10 +133,9 @@ Outcome: direct upstream health **200**, public health through Nginx **200**, li
 | 07:58:48 | Triage: direct upstream refused (exit 7); no `:8000` in `ss`; unit `inactive (dead)`; `nginx -t` passed; Nginx log showed `connect() failed (111: Connection refused)`; app log showed clean SIGQUIT shutdown; UFW active with port 80 allowed |
 | 07:58:48 | `systemctl start webapp.service` executed |
 | 07:58:49 | Readiness confirmed after ~2 seconds; direct and public health returned `200 OK` with JSON `status: ok` |
-| 07:58:49 | Verification complete; listeners on `:8000` and `:80` restored |
+| 07:58:49 | Verification complete; listeners restored on `:8000` and `:80` |
 
-> [!NOTE]
-> The first live run at 07:58:09 UTC exposed the readiness race described in section 4; the recovery procedure was amended to poll `/health` before the clean rerun recorded in `docs/evidence/phase3-incident.txt`.
+> [!NOTE]\n> The first live run at 07:58:09 UTC exposed the readiness race described in section 4; the recovery procedure was amended to poll `/health` before the clean rerun recorded in `docs/evidence/phase3-incident.txt`.
 
 ## 7. Quick recovery checklist
 
@@ -156,8 +148,8 @@ Outcome: direct upstream health **200**, public health through Nginx **200**, li
 - [ ] Start the service and **poll `/health` until HTTP 200** — do not rely on `is-active` alone
 - [ ] Confirm both direct upstream and public Nginx health return `200 OK`
 
----
-
 <div align="center">
+
 <sub>STDE202 DevOps 1 · Incident drill STDE202-DRILL-01 · <a href="../README.md">Back to README</a></sub>
+
 </div>

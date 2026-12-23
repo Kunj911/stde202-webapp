@@ -13,9 +13,7 @@
 
 </div>
 
----
-
-| Field | Value |
+---\n\n| Field | Value |
 |---|---|
 | **Date (UTC)** | 2026-12-23T08:36:22Z |
 | **Repository** | <https://github.com/Kunj911/stde202-webapp> |
@@ -34,7 +32,7 @@
 | `docs/monitoring-runbook` → merged to `main` via PR #4 | `78293e9` `docs(monitor): expand monitoring cron schedule and runbook notes` | Rewrote the cron bullet as "Cron and runbook" with general runbook text and a link to `docs/evidence/` |
 | `feature/health-monitor` | `ce3ab38` `docs(monitor): document health check thresholds, cron and test evidence` | Rewrote the same cron bullet with implementation details and a link to `docs/evidence/phase4-health-tests.txt` |
 
-Both branches had diverged from the same parent (`b915e30`). Git cannot auto-merge two different replacements of the same line, so it stops with a content conflict and leaves conflict markers in the working tree. The feature branch also carried the actual `scripts/health_check.sh`, its test evidence, and its monitoring commits while `main` carried the runbook wording.
+Both branches had diverged from the same parent (`b915e30`). Git cannot auto-merge two different replacements of the same line, so it stops with a content conflict and leaves conflict markers in the working tree.
 
 ## 2. Reproduction and conflict markers
 
@@ -89,8 +87,7 @@ Conflict markers left by Git (README.md lines 193–197):
 | `=======` | Separator between the two versions |
 | `>>>>>>> main` | End of **their** side — the version merged in from `main` |
 
-> [!TIP]
-> `git log --merge --oneline -- <file>` lists exactly the commits from each side that touched the conflicted file. It is the fastest way to understand *why* the same lines changed before editing.
+> [!TIP]\n> `git log --merge --oneline -- <file>` lists exactly the commits from each side that touched the conflicted file. It is the fastest way to understand *why* the same lines changed before editing.
 
 ## 3. Resolution
 
@@ -137,8 +134,8 @@ Merge: ce3ab38 8b3cf53
 - Read both sides before resolving: here the conflict was a classic "both improved the same sentence" case, so dropping either side would have lost useful information. The resolution keeps the operational runbook wording plus the concrete test evidence.
 - After resolving, check for leftover markers and run `git diff --check` before committing.
 
----
-
 <div align="center">
+
 <sub>STDE202 DevOps 1 · Git conflict log · <a href="../README.md">Back to README</a></sub>
+
 </div>
