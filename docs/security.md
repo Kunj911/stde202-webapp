@@ -13,10 +13,7 @@
 
 </div>
 
----
-
-> [!NOTE]
-> This document records the security controls applied to the STDE202 WSL2 Ubuntu 24.04.5 deployment and the evidence used to verify them. Raw command output is in [`docs/evidence/`](evidence/).
+---\n\n> [!NOTE]\n> This document records the security controls applied to the STDE202 WSL2 Ubuntu 24.04.5 deployment and the evidence used to verify them. Raw command output is in [`docs/evidence/`](evidence/).
 
 | Control area | Implemented control | Verified evidence |
 |---|---|---|
@@ -26,20 +23,6 @@
 | **Host firewall** | UFW active; default deny incoming; allow only `22/tcp`, `80/tcp`, `443/tcp` | [phase3-ufw.txt](evidence/phase3-ufw.txt) |
 | **Network exposure** | Gunicorn loopback-only `127.0.0.1:8000`; only Nginx public on `:80` | [phase3-network.txt](evidence/phase3-network.txt) |
 | **Deployed snapshot** | Services active, endpoints 200, permissions and hardening rechecked | [phase5-release-verification.txt](evidence/phase5-release-verification.txt) |
-
-### Trust Boundaries & Isolation
-
-```mermaid
-%% Network trust boundaries and least-privilege process isolation
-flowchart LR
-    EXT["Windows Host / Local Client"] -->|"TCP :22, :80 (WSL2 relay)"| UFW{"UFW Firewall<br/>Default Deny Inbound"}
-    UFW -->|"22/tcp ALLOW"| SSH["ssh.socket -> sshd<br/>Ed25519 key-only, no root"]
-    UFW -->|"80/tcp ALLOW"| NGX["Nginx :80<br/>Security headers + proxy"]
-    UFW -.->|"443/tcp ALLOW"| TLS["Reserved for future TLS"]
-    NGX -->|"127.0.0.1:8000 loopback"| GUN["webapp.service (appuser)<br/>ProtectSystem=strict"]
-    GUN -->|"read-only 0640"| ENV["/opt/webapp/.env"]
-    GUN -->|"write 0750"| LOG["/var/log/webapp/"]
-```
 
 ## 1. Service isolation and least privilege
 
@@ -198,8 +181,8 @@ Gunicorn binding to `127.0.0.1` is deliberate: only Nginx on public port 80 can 
 - **Alert delivery:** cron and `health_check.sh` record `WARN`/`CRIT` results with exit codes `1`/`2`, without external pager, email, or Slack integration.
 - **Host hardening extras:** `fail2ban`, `unattended-upgrades`, and `systemd-analyze security` audits are not configured in this local baseline.
 
----
-
 <div align="center">
+
 <sub>STDE202 DevOps 1 · Security notes · <a href="../README.md">Back to README</a></sub>
+
 </div>
